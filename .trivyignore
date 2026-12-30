@@ -1,0 +1,4 @@
+# Findings accepted for now. Review this list when dependencies change and remove entries once they are fixed.
+
+# The image runs as root so that it can write to cache volumes mounted at /root/.cache; --user is supported
+DS-0002

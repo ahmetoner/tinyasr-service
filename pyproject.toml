@@ -1,0 +1,89 @@
+[project]
+name = "tinyasr-service"
+version = "0.1.0-dev"
+description = "Self-hosted speech recognition API and MCP server based on TinyASR"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "fastapi (>=0.170.4)",
+    "uvicorn[standard] (>=0.58.0)",
+    "python-multipart (>=0.0.37)",
+    "tinyasr-kit (>=0.1.0,<0.2.0)",
+    "numpy (>=2.6.0)",
+    "mcp (>=2.4.1,<3.0.0)",
+]
+authors = [
+    { name = "Ahmet Öner" }
+]
+license = "MIT"
+license-files = ["LICENCE"]
+readme = "README.md"
+keywords = ["speech-recognition", "tinyasr", "asr", "webservice", "mcp"]
+
+[project.urls]
+Homepage = "https://github.com/ahmetoner/tinyasr-service/"
+Repository = "https://github.com/ahmetoner/tinyasr-service"
+
+[project.scripts]
+tinyasr-service = "app.webservice:start"
+tinyasr-mcp = "app.mcp_server:start"
+
+[dependency-groups]
+dev = [
+    "pytest (>=9.2.0,<10.0.0)",
+    "httpx2 (>=2.18.4,<3.0.0)",
+    "ruff (>=0.17.8,<1.0.0)",
+    "black (>=26.12.0,<27.0.0)",
+    "mkdocs-material (>=9.8.3,<10.0.0)",
+    "pymdown-extensions (>=14.1,<15.0.0)",
+    "openai (>=3.76.1,<4.0.0)",
+]
+
+[tool.uv]
+required-version = ">=0.13.7"
+required-environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'linux' and platform_machine == 'aarch64'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+
+[build-system]
+requires = ["uv_build (>=0.13.7,<0.14)"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "app"
+module-root = ""
+
+[tool.black]
+skip-string-normalization = true
+line-length = 120
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = [
+    "E",  # pycodestyle errors
+    "W",  # pycodestyle warnings
+    "F",  # pyflakes
+    "I",  # isort
+    "C",  # flake8-comprehensions
+    "B",  # flake8-bugbear
+]
+ignore = [
+    "E501",  # line too long, handled by black
+    "C901",  # too complex
+]
+
+[tool.ruff.lint.isort]
+order-by-type = true
+relative-imports-order = "closest-to-furthest"
+extra-standard-library = ["typing"]
+section-order = [
+    "future",
+    "standard-library",
+    "third-party",
+    "first-party",
+    "local-folder",
+]
+known-first-party = []

@@ -1,0 +1,13 @@
+services:
+  tinyasr-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "9000:9000"
+    volumes:
+      - ./app:/app/app
+      - cache-tinyasr:/root/.cache
+
+volumes:
+  cache-tinyasr:

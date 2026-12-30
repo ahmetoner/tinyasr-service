@@ -1,0 +1,66 @@
+name: Test
+on:
+  push:
+    branches:
+      - main
+      - debug
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Cache uv downloads
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/uv
+          key: uv-${{ runner.os }}-${{ matrix.python-version }}-${{ hashFiles('uv.lock') }}
+      - name: Install dependencies
+        run: |
+          pip install uv==0.13.7
+          uv sync --locked
+      - name: Lint
+        run: uv run ruff check app scripts tests
+      - name: Test
+        run: uv run pytest -q
+      - name: Build the documentation
+        run: uv run mkdocs build --strict
+
+  # Transcribes a real recording with the Docker image, which the unit tests do not do
+  docker:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the Docker image
+        run: docker build -t tinyasr-service .
+      - name: Transcribe a recording
+        run: scripts/smoke_test.sh tinyasr-service
+
+  # Fails on fixable HIGH/CRITICAL vulnerabilities and misconfigurations; MEDIUM ones only produce a warning.
+  # Accepted findings are listed in .trivyignore.
+  security:
+    runs-on: ubuntu-latest
+    env:
+      TRIVY: docker run --rm -v ${{ github.workspace }}:/src -w /src aquasec/trivy:0.77.0
+    steps:
+      - uses: actions/checkout@v7
+      - name: Trivy scan (HIGH, CRITICAL)
+        run: $TRIVY fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 .
+      - name: Trivy scan (MEDIUM)
+        run: |
+          status=0
+          $TRIVY fs --scanners vuln,misconfig --severity MEDIUM --ignore-unfixed --exit-code 2 . || status=$?
+          if [ "$status" = 2 ]; then echo "::warning::Trivy found MEDIUM vulnerabilities, see the scan output"; elif [ "$status" != 0 ]; then exit "$status"; fi
